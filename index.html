@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#14532d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="현장 보드판" />
+  <title>현장 보드판 - 공사·안전 사진 보드</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-dark: #15803d;
+      --warn: #facc15;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      height: 52px;
+      padding: 0 14px;
+      background: #0b1120;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .badge {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: #14532d; color: #bbf7d0; font-weight: 600;
+    }
+    .badge.offline { background: #7f1d1d; color: #fecaca; }
+    .header-actions { display: flex; gap: 8px; }
+    .btn-sm {
+      border: 1px solid var(--panel-border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sm.primary { background: var(--accent-dark); border-color: var(--accent); }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    @media (min-width: 900px) {
+      main { flex-direction: row-reverse; }
+    }
+    .canvas-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1e293b 0%, #090e1a 100%);
+      overflow: hidden;
+      padding: 12px;
+      touch-action: none;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      background: #1e293b;
+      touch-action: none;
+    }
+    .fab-camera {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: #052e16;
+      font-size: 22px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+    .panel {
+      background: var(--panel);
+      border-top: 1px solid var(--panel-border);
+      height: 42%;
+      overflow-y: auto;
+      padding: 14px;
+      flex-shrink: 0;
+    }
+    @media (min-width: 900px) {
+      .panel {
+        width: 360px;
+        height: auto;
+        border-top: none;
+        border-right: 1px solid var(--panel-border);
+      }
+    }
+    .tab-content { display: none; flex-direction: column; gap: 12px; }
+    .tab-content.active { display: flex; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip:active { background: var(--accent-dark); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn {
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    .btn.warn { background: #854d0e; border-color: var(--warn); color: #fef9c3; }
+    .btn.danger { background: #7f1d1d; border-color: #ef4444; color: #fee2e2; }
+    .range-row { display: flex; align-items: center; gap: 10px; }
+    .range-row input[type="range"] { flex: 1; }
+    nav.tabs {
+      height: 58px;
+      background: #0b1120;
+      border-top: 1px solid var(--panel-border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      flex-shrink: 0;
+    }
+    nav.tabs button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    nav.tabs button.active { color: var(--accent); }
+    nav.tabs button span.ico { font-size: 18px; }
+    .hidden-input { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>현장 보드판</span>
+      <span id="netBadge" class="badge">온라인</span>
+    </div>
+    <div class="header-actions">
+      <button id="installBtn" class="btn-sm primary" style="display:none;">앱 설치</button>
+      <button id="shareHeaderBtn" class="btn-sm">공유</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="canvas-stage">
+      <canvas id="canvas" width="1200" height="900"></canvas>
+      <button id="quickCamBtn" class="fab-camera" title="카메라 촬영">📷</button>
+    </div>
+
+    <aside class="panel">
+      <!-- 탭 1: 사진/배치 -->
+      <div class="tab-content active" id="tab-photo">
+        <div class="grid-2">
+          <button class="btn primary" id="pickPhotoBtn">🖼️ 사진 선택</button>
+          <button class="btn" id="camPhotoBtn">📷 카메라 촬영</button>
+        </div>
+        <button class="btn danger" id="clearPhotoBtn">배경 사진 제거</button>
+        <div class="field">
+          <label>보드판 원클릭 모서리 배치</label>
+          <div class="grid-2">
+            <button class="btn" data-pos="tl">↖ 좌상단</button>
+            <button class="btn" data-pos="tr">↗ 우상단</button>
+            <button class="btn" data-pos="bl">↙ 좌하단</button>
+            <button class="btn" data-pos="br">↘ 우하단</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>보드판 크기 (<span id="scaleVal">100</span>%)</label>
+          <div class="range-row">
+            <input type="range" id="boardScale" min="40" max="150" value="100" />
+          </div>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:0;">
+          ※ 화면의 보드판을 손가락이나 마우스로 드래그해 자유롭게 이동할 수 있습니다.
+        </p>
+      </div>
+
+      <!-- 탭 2: 내용 입력 -->
+      <div class="tab-content" id="tab-text">
+        <div class="field">
+          <label>제목 빠른 선택</label>
+          <div class="chips">
+            <button class="chip" data-title="안전점검 사진">안전점검</button>
+            <button class="chip" data-title="공사 사진">공사 사진</button>
+            <button class="chip" data-title="위험성평가 조치">위험성평가</button>
+            <button class="chip" data-title="자재 검수">자재 검수</button>
+            <button class="chip" data-title="TBM 활동">TBM 활동</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>제목</label>
+          <input id="fTitle" type="text" placeholder="안전점검 사진" />
+        </div>
+        <div class="field">
+          <label>공사명</label>
+          <input id="fProject" type="text" placeholder="예: OO현장 신축공사" />
+        </div>
+        <div class="field">
+          <label>공종 / 작업내용</label>
+          <input id="fWork" type="text" placeholder="예: 타워크레인 인양 작업" />
+        </div>
+        <div class="field">
+          <label>위치 / 부위</label>
+          <input id="fLocation" type="text" placeholder="예: 101동 지상 3층" />
+        </div>
+        <div class="field">
+          <label>일시</label>
+          <input id="fDate" type="text" />
+        </div>
+        <div class="field">
+          <label>확인자</label>
+          <input id="fChecker" type="text" placeholder="예: 안전관리자 홍길동" />
+        </div>
+        <div class="field">
+          <label>특이사항</label>
+          <textarea id="fNote" rows="2" placeholder="특이사항 입력"></textarea>
+        </div>
+      </div>
+
+      <!-- 탭 3: 디자인 -->
+      <div class="tab-content" id="tab-style">
+        <div class="field">
+          <label>보드판 테마</label>
+          <div class="grid-2">
+            <button class="btn" data-theme="green">🟢 녹색 칠판</button>
+            <button class="btn" data-theme="white">⚪ 화이트보드</button>
+            <button class="btn" data-theme="dark">⚫ 다크 안전</button>
+            <button class="btn" data-theme="yellow">🟡 옐로우 경고</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>배경 투명도 (<span id="alphaVal">92</span>%)</label>
+          <input type="range" id="boardAlpha" min="30" max="100" value="92" />
+        </div>
+        <div class="field">
+          <label>테두리 두께 (<span id="borderVal">4</span>px)</label>
+          <input type="range" id="borderWidth" min="1" max="12" value="4" />
+        </div>
+      </div>
+
+      <!-- 탭 4: 저장/공유 -->
+      <div class="tab-content" id="tab-save">
+        <button class="btn primary" id="savePngBtn">💾 합성 사진 PNG 저장</button>
+        <button class="btn" id="saveJpgBtn">💾 합성 사진 JPG 저장</button>
+        <button class="btn warn" id="saveBoardOnlyBtn">📋 보드판 단독(투명) PNG 저장</button>
+        <button class="btn" id="shareBtn">📤 바로 공유하기 (카톡/문자)</button>
+      </div>
+    </aside>
+  </main>
+
+  <nav class="tabs">
+    <button class="active" data-tab="tab-photo"><span class="ico">🖼️</span>사진/배치</button>
+    <button data-tab="tab-text"><span class="ico">✏️</span>내용 입력</button>
+    <button data-tab="tab-style"><span class="ico">🎨</span>디자인</button>
+    <button data-tab="tab-save"><span class="ico">💾</span>저장/공유</button>
+  </nav>
+
+  <input id="fileGallery" class="hidden-input" type="file" accept="image/*" />
+  <input id="fileCamera" class="hidden-input" type="file" accept="image/*" capture="environment" />
+
+  <script>
+    const THEMES = {
+      green:  { bg: '20, 83, 45',   border: '#f8fafc', title: '#facc15', text: '#ffffff', label: '#bbf7d0' },
+      white:  { bg: '248, 250, 252', border: '#0f172a', title: '#0f172a', text: '#0f172a', label: '#334155' },
+      dark:   { bg: '15, 23, 42',   border: '#22c55e', title: '#4ade80', text: '#f8fafc', label: '#94a3b8' },
+      yellow: { bg: '250, 204, 21', border: '#111827', title: '#111827', text: '#111827', label: '#374151' }
+    };
+
+    const today = new Date();
+    const defaultDate = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+    const state = {
+      title: '안전점검 사진',
+      project: '',
+      work: '',
+      location: '',
+      date: defaultDate,
+      checker: '',
+      note: '',
+      theme: 'green',
+      scale: 1,
+      alpha: 0.92,
+      borderWidth: 4,
+      bx: 40,
+      by: 40
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('fieldBoardState') || 'null');
+      if (saved) Object.assign(state, saved);
+    } catch {}
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let bgImg = null;
+    let lastRect = { x: 40, y: 40, w: 420, h: 310 };
+    let dragging = false;
+    let dragOffX = 0, dragOffY = 0;
+
+    function saveState() {
+      try { localStorage.setItem('fieldBoardState', JSON.stringify(state)); } catch {}
+    }
+
+    function bindInputs() {
+      const map = [
+        ['fTitle', 'title'], ['fProject', 'project'], ['fWork', 'work'],
+        ['fLocation', 'location'], ['fDate', 'date'], ['fChecker', 'checker'], ['fNote', 'note']
+      ];
+      map.forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        el.value = state[key] || '';
+        el.addEventListener('input', () => {
+          state[key] = el.value;
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('boardScale').value = Math.round(state.scale * 100);
+      document.getElementById('scaleVal').textContent = Math.round(state.scale * 100);
+      document.getElementById('boardScale').addEventListener('input', (e) => {
+        state.scale = Number(e.target.value) / 100;
+        document.getElementById('scaleVal').textContent = e.target.value;
+        saveState();
+        render();
+      });
+
+      document.getElementById('boardAlpha').value = Math.round(state.alpha * 100);
+      document.getElementById('alphaVal').textContent = Math.round(state.alpha * 100);
+      document.getElementById('boardAlpha').addEventListener('input', (e) => {
+        state.alpha = Number(e.target.value) / 100;
+        document.getElementById('alphaVal').textContent = e.target.value;
+        saveState();
+        render();
+      });
+
+      document.getElementById('borderWidth').value = state.borderWidth;
+      document.getElementById('borderVal').textContent = state.borderWidth;
+      document.getElementById('borderWidth').addEventListener('input', (e) => {
+        state.borderWidth = Number(e.target.value);
+        document.getElementById('borderVal').textContent = e.target.value;
+        saveState();
+        render();
+      });
+    }
+
+    function drawBoard(targetCtx, x, y, scale) {
+      const t = THEMES[state.theme] || THEMES.green;
+      const w = 440 * scale;
+      const rows = [
+        ['공사명', state.project],
+        ['공종/내용', state.work],
+        ['위치/부위', state.location],
+        ['일시', state.date],
+        ['확인자', state.checker],
+        ['특이사항', state.note]
+      ];
+      const headerH = 54 * scale;
+      const rowH = 40 * scale;
+      const h = headerH + rowH * rows.length;
+      const lw = state.borderWidth * scale;
+
+      targetCtx.save();
+      targetCtx.fillStyle = `rgba(${t.bg}, ${state.alpha})`;
+      targetCtx.fillRect(x, y, w, h);
+
+      targetCtx.strokeStyle = t.border;
+      targetCtx.lineWidth = lw;
+      targetCtx.strokeRect(x, y, w, h);
+
+      // 헤더
+      targetCtx.fillStyle = t.title;
+      targetCtx.font = `bold ${24 * scale}px "Malgun Gothic", sans-serif`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      targetCtx.fillText(state.title || '현장 보드판', x + w / 2, y + headerH / 2);
+
+      // 구분선 및 항목
+      const colW = 118 * scale;
+      targetCtx.lineWidth = Math.max(1, 1.5 * scale);
+      targetCtx.textAlign = 'left';
+
+      rows.forEach(([label, val], idx) => {
+        const ry = y + headerH + idx * rowH;
+        targetCtx.beginPath();
+        targetCtx.moveTo(x, ry);
+        targetCtx.lineTo(x + w, ry);
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = t.label;
+        targetCtx.font = `bold ${16 * scale}px "Malgun Gothic", sans-serif`;
+        targetCtx.fillText(label, x + 12 * scale, ry + rowH / 2);
+
+        targetCtx.fillStyle = t.text;
+        targetCtx.font = `${16 * scale}px "Malgun Gothic", sans-serif`;
+        targetCtx.fillText((val || '-').slice(0, 22), x + colW + 10 * scale, ry + rowH / 2);
+      });
+
+      targetCtx.beginPath();
+      targetCtx.moveTo(x + colW, y + headerH);
+      targetCtx.lineTo(x + colW, y + h);
+      targetCtx.stroke();
+
+      targetCtx.restore();
+      return { x, y, w, h };
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (bgImg) {
+        ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 28px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('사진을 선택하거나 카메라로 촬영하세요', canvas.width / 2, canvas.height / 2);
+      }
+      lastRect = drawBoard(ctx, state.bx, state.by, state.scale);
+    }
+
+    function snapPosition(pos) {
+      const pad = 28;
+      const bw = 440 * state.scale;
+      const bh = (54 + 40 * 6) * state.scale;
+      if (pos === 'tl') { state.bx = pad; state.by = pad; }
+      if (pos === 'tr') { state.bx = Math.max(pad, canvas.width - bw - pad); state.by = pad; }
+      if (pos === 'bl') { state.bx = pad; state.by = Math.max(pad, canvas.height - bh - pad); }
+      if (pos === 'br') { state.bx = Math.max(pad, canvas.width - bw - pad); state.by = Math.max(pad, canvas.height - bh - pad); }
+      saveState();
+      render();
+    }
+
+    function loadFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          bgImg = img;
+          const maxW = 1600;
+          const ratio = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = Math.round(img.width * ratio);
+          canvas.height = Math.round(img.height * ratio);
+          snapPosition('br');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 드래그 이동
+    function getCanvasPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      return {
+        x: (pt.clientX - rect.left) * (canvas.width / rect.width),
+        y: (pt.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = getCanvasPoint(e);
+      if (p.x >= lastRect.x && p.x <= lastRect.x + lastRect.w && p.y >= lastRect.y && p.y <= lastRect.y + lastRect.h) {
+        dragging = true;
+        dragOffX = p.x - state.bx;
+        dragOffY = p.y - state.by;
+      }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const p = getCanvasPoint(e);
+      state.bx = Math.max(0, Math.min(canvas.width - lastRect.w, p.x - dragOffX));
+      state.by = Math.max(0, Math.min(canvas.height - lastRect.h, p.y - dragOffY));
+      render();
+    });
+    window.addEventListener('pointerup', () => {
+      if (dragging) { dragging = false; saveState(); }
+    });
+
+    // 버튼 이벤트
+    document.querySelectorAll('nav.tabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach((t) => t.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('[data-pos]').forEach((b) => b.addEventListener('click', () => snapPosition(b.dataset.pos)));
+    document.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => {
+      state.theme = b.dataset.theme;
+      saveState();
+      render();
+    }));
+    document.querySelectorAll('.chip[data-title]').forEach((b) => b.addEventListener('click', () => {
+      state.title = b.dataset.title;
+      document.getElementById('fTitle').value = state.title;
+      saveState();
+      render();
+    }));
+
+    document.getElementById('pickPhotoBtn').addEventListener('click', () => document.getElementById('fileGallery').click());
+    document.getElementById('camPhotoBtn').addEventListener('click', () => document.getElementById('fileCamera').click());
+    document.getElementById('quickCamBtn').addEventListener('click', () => document.getElementById('fileCamera').click());
+    document.getElementById('fileGallery').addEventListener('change', (e) => loadFile(e.target.files[0]));
+    document.getElementById('fileCamera').addEventListener('change', (e) => loadFile(e.target.files[0]));
+    document.getElementById('clearPhotoBtn').addEventListener('click', () => {
+      bgImg = null; canvas.width = 1200; canvas.height = 900; render();
+    });
+
+    function downloadCanvas(type, name) {
+      const a = document.createElement('a');
+      a.download = name;
+      a.href = canvas.toDataURL(type, 0.92);
+      a.click();
+    }
+    document.getElementById('savePngBtn').addEventListener('click', () => downloadCanvas('image/png', `현장보드판_${state.date}.png`));
+    document.getElementById('saveJpgBtn').addEventListener('click', () => downloadCanvas('image/jpeg', `현장보드판_${state.date}.jpg`));
+    document.getElementById('saveBoardOnlyBtn').addEventListener('click', () => {
+      const off = document.createElement('canvas');
+      off.width = Math.ceil(440 * state.scale + 20);
+      off.height = Math.ceil((54 + 40 * 6) * state.scale + 20);
+      drawBoard(off.getContext('2d'), 10, 10, state.scale);
+      const a = document.createElement('a');
+      a.download = `보드판단독_${state.date}.png`;
+      a.href = off.toDataURL('image/png');
+      a.click();
+    });
+
+    async function shareImage() {
+      if (!navigator.share || !canvas.toBlob) {
+        alert('현재 브라우저는 바로 공유를 지원하지 않습니다. 저장 버튼을 이용해 주세요.');
+        return;
+      }
+      canvas.toBlob(async (blob) => {
+        const file = new File([blob], `현장보드판_${state.date}.png`, { type: 'image/png' });
+        try {
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: '현장 보드판', files: [file] });
+          } else {
+            await navigator.share({ title: '현장 보드판', text: `${state.title} - ${state.project}` });
+          }
+        } catch {}
+      }, 'image/png');
+    }
+    document.getElementById('shareBtn').addEventListener('click', shareImage);
+    document.getElementById('shareHeaderBtn').addEventListener('click', shareImage);
+
+    // 온라인/오프라인 상태 표시
+    const netBadge = document.getElementById('netBadge');
+    function updateNet() {
+      const on = navigator.onLine;
+      netBadge.textContent = on ? '온라인' : '오프라인';
+      netBadge.classList.toggle('offline', !on);
+    }
+    window.addEventListener('online', updateNet);
+    window.addEventListener('offline', updateNet);
+    updateNet();
+
+    // Service Worker 정식 등록
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW 등록 실패:', err));
+      });
+    }
+
+    // PWA 설치 프롬프트
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    bindInputs();
+    render();
+  </script>
+</body>
+</html>
